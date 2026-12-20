@@ -1,0 +1,33 @@
+name: "promptlock — Prompt Integrity Lockfile"
+description: "Verify prompt files against prompt.lock.json SHA-256 checksums to catch unreviewed prompt drift in CI."
+author: "farryq"
+branding:
+  icon: "lock"
+  color: "red"
+
+inputs:
+  dir:
+    description: "Directory containing prompt files"
+    required: false
+    default: "prompts"
+  lockfile:
+    description: "Path to prompt.lock.json"
+    required: false
+    default: "prompt.lock.json"
+  allow-added:
+    description: "Allow newly added prompt files not yet in lockfile (true/false)"
+    required: false
+    default: "false"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Verify prompt lockfile
+      shell: bash
+      run: |
+        ARGS=(check "${{ inputs.dir }}" --lockfile "${{ inputs.lockfile }}")
+        if [ "${{ inputs.allow-added }}" = "true" ]; then
+          ARGS+=(--allow-added)
+        fi
+        npx -y @farryq/promptlock "${ARGS[@]}" --format markdown >> "$GITHUB_STEP_SUMMARY" || true
+        npx -y @farryq/promptlock "${ARGS[@]}"
